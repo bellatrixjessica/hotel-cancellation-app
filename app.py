@@ -779,13 +779,15 @@ def halaman_empat():
 
     st.markdown("#### Seberapa baik hasilnya")
     a, b, c, d = st.columns(4)
-    a.metric("ROC-AUC", desimal(k["auc"], 4), f"interval 95%: {desimal(k['auc_ci'][0], 4)} – {desimal(k['auc_ci'][1], 4)}", delta_color="off", delta_arrow="off", border=True,
-             help="1,0 berarti sempurna, 0,5 sama dengan menebak. Sasaran proyek minimal 0,85 (tercapai).")
+    a.metric("ROC-AUC", desimal(k["auc"], 4), f"interval {desimal(k['auc_ci'][0])}–{desimal(k['auc_ci'][1])}", delta_color="off", delta_arrow="off", border=True,
+             help=f"1,0 berarti sempurna, 0,5 sama dengan menebak. Sasaran proyek minimal 0,85 (tercapai). "
+                  f"Interval 95%: {desimal(k['auc_ci'][0], 4)} sampai {desimal(k['auc_ci'][1], 4)}.")
     r, o = k["retensi"], k["overbooking"]
-    b.metric("Retensi: recall", desimal(r["recall"]), f"target ≥ 0,80 · precision {desimal(r['precision'])}", delta_color="off", delta_arrow="off", border=True,
-             help="Recall: dari semua pembatalan, yang berhasil ditandai. Sasaran proyek: recall minimal 0,80 dengan precision minimal 0,50 (tercapai).")
-    c.metric("Overbooking: precision", desimal(o["precision"]), f"target ≥ 0,80 · recall {desimal(o['recall'])}", delta_color="off", delta_arrow="off", border=True,
-             help="Precision: dari reservasi yang ditandai, yang memang batal. Sasaran proyek 0,80 belum tercapai: selisihnya 0,004, "
+    b.metric("Retensi: recall", desimal(r["recall"]), f"{'memenuhi' if r['recall'] >= 0.80 else 'di bawah'} target 0,80", delta_color="off", delta_arrow="off", border=True,
+             help=f"Recall: dari semua pembatalan, yang berhasil ditandai. Sasaran proyek: recall minimal 0,80 dengan precision minimal 0,50 "
+                  f"(tercapai, precision {desimal(r['precision'])}).")
+    c.metric("Overbooking: precision", desimal(o["precision"]), f"{'memenuhi' if o['precision'] >= 0.80 else 'di bawah'} target 0,80", delta_color="off", delta_arrow="off", border=True,
+             help=f"Precision: dari reservasi yang ditandai, yang memang batal (recall {desimal(o['recall'])}). Sasaran proyek 0,80 belum tercapai: selisihnya 0,004, "
                   "masih di dalam ketidakpastian pengukuran, sehingga tidak jelas gagal tetapi juga belum terbukti tercapai.")
     d.metric("Galat per tanggal (MAE)", koma(k["mae_tanggal"]["model"], 3), f"cara sederhana {koma(k['mae_tanggal']['sederhana'], 3)}", delta_color="off", delta_arrow="off", border=True,
              help="Rata-rata selisih antara jumlah batal yang diperkirakan dan yang terjadi pada satu tanggal dan hotel. Makin kecil makin baik.")
