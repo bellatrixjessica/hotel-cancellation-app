@@ -442,7 +442,7 @@ def ambil_data_banyak():
         berkas = st.file_uploader("Unggah file CSV reservasi", type=["csv"], key="unggah_csv",
                                   help=f"Maksimal {ribu(MAKS_BARIS)} baris")
     with kanan:
-        st.markdown("<div style='height:1.9rem'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='height:42px'></div>", unsafe_allow_html=True)  # tengah tombol = tengah kotak unggah
         a, b = st.columns(2)
         with a:
             if st.button("Pakai data contoh", width="stretch", icon=":material/science:", type="primary"):
@@ -549,7 +549,9 @@ def halaman_dua():
             tolak = status[~status["lolos"]].copy()
             tolak.insert(0, "Baris di file", tolak.index + 2)
             st.dataframe(tolak[["Baris di file", "alasan"]].rename(columns={"alasan": "Alasan"}), hide_index=True, width="stretch",
-                         height=int(min(240, 35 * (len(tolak) + 1) + 3)))
+                         height=int(min(240, 35 * (len(tolak) + 1) + 3)),
+                         column_config={"Baris di file": st.column_config.NumberColumn(width=100, alignment="left"),
+                                        "Alasan": st.column_config.TextColumn(width=760)})
             st.caption("Nomor baris dihitung seperti di Excel (baris 1 adalah judul kolom).")
     n_cat = int((status.loc[status["lolos"], "catatan"] != "").sum())
     if n_cat:
@@ -586,10 +588,19 @@ def halaman_dua():
                  P.TINDAKAN_OVERBOOKING: f"background-color:{ORANYE};color:#fff"}
         st.caption(f"{ribu(len(v))} reservasi ditampilkan, diurutkan dari peluang batal tertinggi.")
         st.dataframe(tampil.style.map(lambda x: warna.get(x, ""), subset=["Tindakan"]), hide_index=True, width="stretch", height=int(min(430, 40 + 35 * max(len(v), 1))),
-                     column_config={"Peluang batal": st.column_config.ProgressColumn("Peluang batal", min_value=0, max_value=100, format="%.0f%%", width="medium"),
-                                    "Tindakan": st.column_config.TextColumn("Tindakan", width="medium"),
-                                    "Tarif/malam": st.column_config.NumberColumn(format="%.0f"),
-                                    "Lead time": st.column_config.NumberColumn(help="Hari antara pemesanan dan kedatangan")})
+                     # lebar kolom Baris sampai Agen 873 px, muat di layar 1.366 px; kolom sesudahnya digeser, Baris tetap terlihat
+                     column_config={"Baris": st.column_config.NumberColumn(width=50, pinned=True),
+                                    "Peluang batal": st.column_config.ProgressColumn("Peluang batal", min_value=0, max_value=100, format="%.0f%%", width=115),
+                                    "Tindakan": st.column_config.TextColumn("Tindakan", width=165),
+                                    "Tanggal datang": st.column_config.DateColumn(width=105, format="YYYY-MM-DD"),
+                                    "Hotel": st.column_config.TextColumn(width=90),
+                                    "Lead time": st.column_config.NumberColumn(width=72, help="Hari antara pemesanan dan kedatangan"),
+                                    "Segmen": st.column_config.TextColumn(width=100),
+                                    "Negara": st.column_config.TextColumn(width=118),
+                                    "Agen": st.column_config.TextColumn(width=58),
+                                    "Deposit": st.column_config.TextColumn(width=85),
+                                    "Tarif/malam": st.column_config.NumberColumn(width=82, format="%.0f"),
+                                    "Batal sebenarnya": st.column_config.TextColumn(width=120)})
     with tab2:
         if tanggal is None:
             st.info("File ini belum punya tanggal kedatangan, jadi perkiraan per tanggal belum bisa dibuat. "
@@ -768,14 +779,15 @@ def halaman_empat():
 
     st.markdown("#### Seberapa baik hasilnya")
     a, b, c, d = st.columns(4)
-    a.metric("ROC-AUC", desimal(k["auc"], 3), f"interval 95%: {desimal(k['auc_ci'][0])} – {desimal(k['auc_ci'][1])}", delta_color="off", delta_arrow="off", border=True,
-             help="1,0 berarti sempurna, 0,5 sama dengan menebak. Di atas 0,85 dianggap sasaran proyek.")
+    a.metric("ROC-AUC", desimal(k["auc"], 4), f"interval 95%: {desimal(k['auc_ci'][0], 4)} – {desimal(k['auc_ci'][1], 4)}", delta_color="off", delta_arrow="off", border=True,
+             help="1,0 berarti sempurna, 0,5 sama dengan menebak. Sasaran proyek minimal 0,85 (tercapai).")
     r, o = k["retensi"], k["overbooking"]
-    b.metric("Retensi: recall", persen(r["recall"], 0), f"precision {desimal(r['precision'])}", delta_color="off", delta_arrow="off", border=True,
-             help="Recall: dari semua pembatalan, yang berhasil ditandai.")
-    c.metric("Overbooking: precision", persen(o["precision"], 0), f"recall {desimal(o['recall'])}", delta_color="off", delta_arrow="off", border=True,
-             help="Precision: dari reservasi yang ditandai, yang memang batal.")
-    d.metric("Galat per tanggal (MAE)", koma(k["mae_tanggal"]["model"], 2), f"cara sederhana {koma(k['mae_tanggal']['sederhana'], 2)}", delta_color="off", delta_arrow="off", border=True,
+    b.metric("Retensi: recall", desimal(r["recall"]), f"target ≥ 0,80 · precision {desimal(r['precision'])}", delta_color="off", delta_arrow="off", border=True,
+             help="Recall: dari semua pembatalan, yang berhasil ditandai. Sasaran proyek: recall minimal 0,80 dengan precision minimal 0,50 (tercapai).")
+    c.metric("Overbooking: precision", desimal(o["precision"]), f"target ≥ 0,80 · recall {desimal(o['recall'])}", delta_color="off", delta_arrow="off", border=True,
+             help="Precision: dari reservasi yang ditandai, yang memang batal. Sasaran proyek 0,80 belum tercapai: selisihnya 0,004, "
+                  "masih di dalam ketidakpastian pengukuran, sehingga tidak jelas gagal tetapi juga belum terbukti tercapai.")
+    d.metric("Galat per tanggal (MAE)", koma(k["mae_tanggal"]["model"], 3), f"cara sederhana {koma(k['mae_tanggal']['sederhana'], 3)}", delta_color="off", delta_arrow="off", border=True,
              help="Rata-rata selisih antara jumlah batal yang diperkirakan dan yang terjadi pada satu tanggal dan hotel. Makin kecil makin baik.")
     st.caption("Angka-angka ini dari data uji. Pada periode yang berbeda hasilnya lebih rendah, lihat bagian berikutnya.")
 
@@ -815,8 +827,12 @@ def halaman_empat():
             f"(AUC {desimal(tl['lead_0_7']['auc'])}). Segmen Direct (AUC {desimal(tl['direct']['auc'])}) dan Corporate (AUC {desimal(tl['corporate']['auc'])}) juga lebih sulit.\n\n"
             f"**3. Dua kolom bisa belum terisi saat pemesanan.** Perubahan pemesanan dan permintaan khusus bisa baru terisi mendekati tanggal menginap. "
             f"Tanpa keduanya, ROC-AUC turun ke sekitar 0,864. Isi dengan nilai terkini.\n\n"
-            f"**4. Data terbatas.** Hanya dua hotel di Portugal tahun 2015 sampai 2017. Pola hotel lain atau periode setelahnya bisa berbeda.\n\n"
-            f"**5. Tidak ada data kapasitas dan biaya.** Model hanya menebak peluang batal tiap reservasi. Berapa kamar yang aman dijual lebih bergantung pada jumlah kamar, "
+            f"**4. Pengaruh negara perlu dibaca hati-hati.** Kewarganegaraan tamu sering baru dikoreksi saat check-in. Pada tamu no-show, yang tidak pernah "
+            f"check-in, porsi Portugal 60,0%, jauh di atas tamu yang datang (27,9%). Jadi sebagian pengaruh Portugal mungkin berasal dari cara pencatatan, "
+            f"bukan dari perilaku tamu. Tanpa kolom negara, ROC-AUC turun ke 0,834. Contohnya, reservasi \"Peluang rendah\" naik dari 11% ke 21% "
+            f"hanya karena negaranya diganti dari Austria ke Portugal.\n\n"
+            f"**5. Data terbatas.** Hanya dua hotel di Portugal tahun 2015 sampai 2017. Pola hotel lain atau periode setelahnya bisa berbeda.\n\n"
+            f"**6. Tidak ada data kapasitas dan biaya.** Model hanya menebak peluang batal tiap reservasi. Berapa kamar yang aman dijual lebih bergantung pada jumlah kamar, "
             f"harga, dan biaya memindahkan tamu, yang tidak ada di data ini.")
     with st.expander("Rincian teknis"):
         v = INFO["versi_library"]
