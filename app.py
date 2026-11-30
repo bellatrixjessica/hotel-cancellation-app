@@ -66,6 +66,11 @@ CSS = f"""
 .block-container {{ padding-top: 2.8rem; padding-bottom: 3rem; max-width: 1240px; }}
 [data-testid="stHeader"] {{ background: transparent; }}
 [data-testid="InputInstructions"] {{ display: none; }}  /* petunjuk bawaan "Press Enter to apply" */
+/* tombol bawaan di pojok grafik (Show data, Download as PNG, Copy Vega-Lite spec, Fullscreen) hanya berbahasa Inggris */
+[data-testid="stFullScreenFrame"]:has([data-testid="stVegaLiteChart"]) [data-testid="stElementToolbar"] {{ display: none; }}
+/* tulisan bawaan "No results" saat pencarian di dropdown tidak menemukan apa pun */
+[data-testid="stSelectboxVirtualDropdown"] [role="option"]:not([data-key]) > span {{ font-size: 0; }}
+[data-testid="stSelectboxVirtualDropdown"] [role="option"]:not([data-key]) > span::after {{ content: "Tidak ada yang cocok"; font-size: .95rem; }}
 .kecil {{ color: {W['abu']}; font-size: .85rem; line-height: 1.5; }}
 
 /* Judul halaman */
@@ -381,6 +386,14 @@ def simpan_form():
     st.session_state["form_simpan"] = {k: st.session_state[k] for k in DEFAULT_FORM if k in st.session_state}
 
 
+def tidak_negatif(kunci):
+    """Isian angka sengaja tidak diberi batas bawah dan atas. Pesan batas bawaan Streamlit hanya berbahasa Inggris,
+    dan nilai besar tetap dihitung dengan catatan, sama seperti di Cek banyak reservasi. Angka negatif dikembalikan ke 0."""
+    v = st.session_state.get(kunci)
+    if v is not None and v < 0:
+        st.session_state[kunci] = 0.0 if isinstance(v, float) else 0
+
+
 def opsi(kolom, lebih=None):
     return list(INFO["kategori_dikenal"][kolom]) + (lebih or [])
 
@@ -518,31 +531,31 @@ def halaman_satu():
             with t1:
                 st.radio("Jenis hotel", ["City Hotel", "Resort Hotel"], key="f_hotel", horizontal=True)
                 a, b = st.columns(2)
-                a.number_input("Hari sebelum menginap", 0, 1000, step=1, key="f_lead",
+                a.number_input("Hari sebelum menginap", step=1, key="f_lead", on_change=tidak_negatif, args=("f_lead",),
                                help="Dipesan berapa hari sebelum tanggal menginap (lead time). Makin jauh, makin besar peluang batal.")
                 b.selectbox("Jenis deposit", opsi("deposit_type"), key="f_deposit", format_func=lambda v: LABEL["deposit_type"].get(v, v),
                             help="Tanpa deposit: tidak ada uang muka. Non Refund: uang muka tidak dikembalikan. Refundable: uang muka bisa dikembalikan.")
                 a, b = st.columns(2)
-                a.number_input("Permintaan khusus", 0, 10, step=1, key="f_khusus",
+                a.number_input("Permintaan khusus", step=1, key="f_khusus", on_change=tidak_negatif, args=("f_khusus",),
                                help="Jumlah permintaan khusus, misalnya kamar lantai atas atau tempat tidur tambahan.")
-                b.number_input("Perubahan pemesanan", 0, 30, step=1, key="f_perubahan",
+                b.number_input("Perubahan pemesanan", step=1, key="f_perubahan", on_change=tidak_negatif, args=("f_perubahan",),
                                help="Jumlah perubahan pada pesanan setelah dibuat.")
-                st.number_input("Hari di daftar tunggu", 0, 500, step=1, key="f_tunggu",
+                st.number_input("Hari di daftar tunggu", step=1, key="f_tunggu", on_change=tidak_negatif, args=("f_tunggu",),
                                 help="Lama reservasi menunggu konfirmasi sebelum diterima. Kebanyakan reservasi 0 hari.")
                 st.caption("Permintaan khusus dan perubahan pemesanan bisa bertambah mendekati kedatangan. Isi dengan nilai terkini.")
             with t2:
                 a, b = st.columns(2)
-                a.number_input("Malam akhir pekan", 0, 30, step=1, key="f_wkend", help="Jumlah malam yang jatuh pada Sabtu dan Minggu.")
-                b.number_input("Malam hari kerja", 0, 60, step=1, key="f_wkday", help="Jumlah malam yang jatuh pada Senin sampai Jumat.")
+                a.number_input("Malam akhir pekan", step=1, key="f_wkend", on_change=tidak_negatif, args=("f_wkend",), help="Jumlah malam yang jatuh pada Sabtu dan Minggu.")
+                b.number_input("Malam hari kerja", step=1, key="f_wkday", on_change=tidak_negatif, args=("f_wkday",), help="Jumlah malam yang jatuh pada Senin sampai Jumat.")
                 a, b, c3 = st.columns(3)
-                a.number_input("Dewasa", 0, 20, step=1, key="f_dewasa")
-                b.number_input("Anak", 0, 10, step=1, key="f_anak")
-                c3.number_input("Bayi", 0, 10, step=1, key="f_bayi")
+                a.number_input("Dewasa", step=1, key="f_dewasa", on_change=tidak_negatif, args=("f_dewasa",))
+                b.number_input("Anak", step=1, key="f_anak", on_change=tidak_negatif, args=("f_anak",))
+                c3.number_input("Bayi", step=1, key="f_bayi", on_change=tidak_negatif, args=("f_bayi",))
                 a, b = st.columns([1.5, 1])
                 a.selectbox("Paket makan", opsi("meal"), key="f_meal", format_func=lambda v: LABEL["meal"].get(v, v),
                             help="BB: sarapan. HB: sarapan dan satu kali makan. FB: tiga kali makan. SC: tanpa paket makan.")
                 b.selectbox("Tipe kamar dipesan", opsi("reserved_room_type"), key="f_kamar")
-                st.number_input("Tarif rata-rata per malam", 0.0, 10000.0, step=5.0, key="f_adr", format="%.1f",
+                st.number_input("Tarif rata-rata per malam", step=5.0, key="f_adr", on_change=tidak_negatif, args=("f_adr",), format="%.1f",
                                 help="Total pendapatan kamar dibagi jumlah malam (ADR). Satuannya mengikuti data latih.")
             with t3:
                 st.selectbox("Segmen pasar", opsi("market_segment"), key="f_segmen", format_func=lambda v: LABEL["market_segment"].get(v, v),
@@ -566,9 +579,9 @@ def halaman_satu():
             with t4:
                 st.toggle("Tamu langganan (pernah menginap sebelumnya)", key="f_langganan")
                 a, b = st.columns(2)
-                a.number_input(NAMA["previous_cancellations"], 0, 30, step=1, key="f_batal_lalu",
+                a.number_input(NAMA["previous_cancellations"], step=1, key="f_batal_lalu", on_change=tidak_negatif, args=("f_batal_lalu",),
                                help="Jumlah reservasi tamu ini sebelumnya yang dibatalkan.")
-                b.number_input(NAMA["previous_bookings_not_canceled"], 0, 100, step=1, key="f_tidak_batal_lalu",
+                b.number_input(NAMA["previous_bookings_not_canceled"], step=1, key="f_tidak_batal_lalu", on_change=tidak_negatif, args=("f_tidak_batal_lalu",),
                                help="Jumlah reservasi tamu ini sebelumnya yang tidak dibatalkan.")
                 st.caption("Dua isian ini hanya berarti kalau tamunya pernah memesan sebelumnya.")
 
@@ -583,6 +596,9 @@ def halaman_satu():
 # HALAMAN 2 - Cek banyak reservasi
 # ---------------------------------------------------------------------------
 MAKS_BARIS = 50000
+# Batas ukuran file diperiksa di sini, bukan lewat maxUploadSize di config.toml, karena pesan bawaan Streamlit
+# ("File must be 20.0MB or smaller") hanya berbahasa Inggris dan baru terlihat kalau kursor diarahkan ke file.
+BATAS_UNGGAH_MB = 20
 
 
 def baca_csv(sumber):
@@ -621,7 +637,8 @@ def ambil_data_banyak():
     st.session_state.setdefault("pakai_contoh", False)
     kiri, kanan = st.columns([1.75, 1], gap="medium")
     with kiri:
-        berkas = st.file_uploader("Unggah file CSV reservasi", type=["csv"], key="unggah_csv", label_visibility="collapsed")
+        # Tanpa type=["csv"]: jenis file diperiksa sendiri supaya pesannya berbahasa Indonesia.
+        berkas = st.file_uploader("Unggah file CSV reservasi", key="unggah_csv", label_visibility="collapsed")
     with kanan:
         with st.container(border=True, key="kartu_contoh"):
             st.html(f'<div class="kartu-judul"><span class="nama">Belum punya file?</span></div>'
@@ -633,6 +650,13 @@ def ambil_data_banyak():
                                "text/csv", width="stretch", icon=":material/download:")
     if berkas is not None:
         st.session_state["pakai_contoh"] = False
+        if not berkas.name.lower().endswith(".csv"):
+            st.error(f"File {berkas.name} bukan file CSV. Dari Excel, simpan dulu lewat Save As dengan pilihan 'CSV UTF-8', lalu unggah file .csv-nya.")
+            return None, None
+        if berkas.size > BATAS_UNGGAH_MB * 1024 * 1024:
+            st.error(f"Ukuran file {koma(berkas.size / 1024 / 1024, 1)} MB, lebih dari batas {BATAS_UNGGAH_MB} MB. "
+                     "Pecah file menjadi beberapa bagian, lalu unggah satu per satu.")
+            return None, None
         try:
             return berkas.name, baca_csv(berkas)
         except Exception as e:

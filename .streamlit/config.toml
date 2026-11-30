@@ -19,11 +19,12 @@ textColor = "#cfe8ec"
 primaryColor = "#8fe6ec"
 
 [server]
-maxUploadSize = 20
+# Batas server. Batas 20 MB untuk pengguna diperiksa di app.py supaya pesannya berbahasa Indonesia.
+maxUploadSize = 200
 headless = true
 
 [browser]
 gatherUsageStats = false
 
 [client]
-toolbarMode = "viewer"
+toolbarMode = "minimal"
