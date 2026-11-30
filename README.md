@@ -19,7 +19,7 @@ Aplikasi web (Streamlit) yang memperkirakan **peluang sebuah reservasi hotel dib
 
 Halaman aplikasi:
 
-1. **Cek satu reservasi**: isi data pemesanan, lihat peluang batal, saran tindakan, dan faktor yang paling mempengaruhi.
+1. **Cek satu reservasi**: isi data pemesanan, lihat peluang batal, saran tindakan, dan faktor yang paling memengaruhi.
 2. **Cek banyak reservasi**: unggah CSV, lihat daftar yang perlu dikonfirmasi dan perkiraan jumlah batal per tanggal kedatangan (dengan rentang 90%).
 3. **Atur batas**: geser dua batas keputusan dan lihat precision dan recall pada data uji.
 4. **Tentang model**: kinerja, batas keputusan, kolom paling berpengaruh, dan keterbatasan.
@@ -54,7 +54,7 @@ Versi library sengaja dikunci. File model dari scikit-learn dan LightGBM hanya a
 
 ## Format file untuk unggah
 
-Satu baris untuk tiap reservasi, dengan 23 kolom yang sama seperti dataset asli (lihat `template_reservasi.csv`). Kolom `children`, `country`, `agent`, dan `company` boleh kosong. Kolom tambahan yang boleh ada:
+Satu baris untuk tiap reservasi, dengan 23 kolom yang sama seperti dataset asli (lihat `template_reservasi.csv`). Ukuran file maksimal 20 MB, dan yang dihitung paling banyak 50.000 baris pertama. Kolom `children`, `country`, `agent`, dan `company` boleh kosong. Kolom tambahan yang boleh ada:
 
 - `tanggal_datang` (2017-05-14), atau tiga kolom `arrival_date_year`, `arrival_date_month`, `arrival_date_day_of_month`, untuk perkiraan per tanggal.
 - `is_canceled` (0 atau 1) jika hasil sebenarnya sudah diketahui.

@@ -1,10 +1,22 @@
 [theme]
 base = "light"
-primaryColor = "#257de0"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f4f8fd"
-textColor = "#1e293b"
-font = "sans serif"
+primaryColor = "#0a7088"
+backgroundColor = "#f1f8f8"
+secondaryBackgroundColor = "#e6f1f2"
+textColor = "#0d2b33"
+borderColor = "#cfe1e3"
+font = "Plus Jakarta Sans:https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap, sans-serif"
+baseRadius = "10px"
+blueBackgroundColor = "#e6f1f2"
+blueTextColor = "#0a5f73"
+greenBackgroundColor = "#dff2f4"
+greenTextColor = "#08566a"
+
+[theme.sidebar]
+backgroundColor = "#08566a"
+secondaryBackgroundColor = "#0b6378"
+textColor = "#cfe8ec"
+primaryColor = "#8fe6ec"
 
 [server]
 maxUploadSize = 20
