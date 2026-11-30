@@ -606,7 +606,7 @@ def baca_csv(sumber):
     isi = sumber.getvalue() if hasattr(sumber, "getvalue") else open(sumber, "rb").read()
     for enc in ("utf-8-sig", "latin-1"):
         try:
-            return pd.read_csv(io.BytesIO(isi), sep=None, engine="python", encoding=enc)
+            return format_excel_indonesia(pd.read_csv(io.BytesIO(isi), sep=None, engine="python", encoding=enc), isi)
         except UnicodeDecodeError:
             continue
     raise ValueError("File tidak bisa dibaca sebagai CSV.")
@@ -1092,6 +1092,30 @@ def halaman_empat():
             f"- **Aturan pembersihan input** sama dengan notebook (bagian 3.1): total tamu atau total malam 0 ditolak, agen dan perusahaan kosong menjadi 'Tanpa', "
             f"negara kosong menjadi 'Unknown'. Kategori yang tidak dikenal dihitung sebagai kategori jarang dan diberi catatan.\n"
             f"- **Data tidak disimpan:** file yang diunggah hanya diproses selama sesi dan tidak ditulis ke mana pun.")
+
+
+# ---------------------------------------------------------------------------
+# Pembantu: CSV dari Excel berpengaturan Indonesia (dipakai baca_csv di halaman 2)
+# ---------------------------------------------------------------------------
+def format_excel_indonesia(df, isi):
+    """Excel berpengaturan Indonesia menyimpan CSV dengan titik koma, desimal koma (130,5), dan tanggal
+    hari/bulan/tahun (01/05/2017). Untuk file seperti itu, keduanya diubah ke bentuk yang dikenal persiapan.py:
+    130.5 dan 2017-05-01. File berpemisah koma tidak diubah."""
+    baris_judul = isi.split(b"\n", 1)[0]
+    if baris_judul.count(b";") <= baris_judul.count(b","):
+        return df
+    df = df.copy()
+    for k in df.columns:
+        if pd.api.types.is_numeric_dtype(df[k]):
+            continue
+        teks = df[k].astype("string").str.strip()
+        if str(k).strip().lower() == "tanggal_datang":
+            tgl = pd.to_datetime(teks.str.replace(r"[.-]", "/", regex=True), format="%d/%m/%Y", errors="coerce")
+            df[k] = df[k].astype(object).where(tgl.isna(), tgl.dt.strftime("%Y-%m-%d"))
+        else:
+            koma = teks.str.fullmatch(r"-?\d+,\d+").fillna(False).astype(bool)
+            df[k] = df[k].astype(object).where(~koma, teks.str.replace(",", ".", regex=False))
+    return df
 
 
 # ---------------------------------------------------------------------------
