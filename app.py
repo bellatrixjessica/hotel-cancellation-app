@@ -488,7 +488,7 @@ def panel_hasil(row):
       <p class="ringkas">Dari 100 reservasi dengan ciri seperti ini, sekitar <b>{seratus}</b> diperkirakan batal.</p>
       <div class="saran {kls}">{teks_saran(t, br, bo)}</div>
     </div>""")
-    for c in [c for c in status.loc[0, "catatan"].split("; ") if c]:
+    for c in [c for c in pd.Series([status.loc[0, "catatan"]]).str.split(r"; (?=[A-Z])", regex=True)[0] if c]:
         st.html(f'<div class="catatan">&#9888;&nbsp; {ganti_nama(c)}.</div>')
 
     kontribusi, _ = P.hitung_faktor(MODEL, X)
@@ -497,8 +497,8 @@ def panel_hasil(row):
         st.html(f'<div class="kartu-judul"><span class="nama">Faktor yang paling memengaruhi</span><span class="legenda">'
                 f'<span><i style="background:{W['naik']}"></i>Menaikkan</span><span><i style="background:{W['turun']}"></i>Menurunkan</span></span></div>')
         st.altair_chart(grafik_faktor(k, X.iloc[0]), width="stretch")
-        naik = [NAMA[x].lower() for x in k[k > 0].sort_values(ascending=False).index[:2]]
-        turun = [NAMA[x].lower() for x in k[k < 0].sort_values().index[:2]]
+        naik = [NAMA[x].lower().replace(": ", " yang ") for x in k[k > 0].sort_values(ascending=False).index[:2]]
+        turun = [NAMA[x].lower().replace(": ", " yang ") for x in k[k < 0].sort_values().index[:2]]
         kalimat = []
         if naik:
             kalimat.append("Yang paling menaikkan peluang: " + " dan ".join(naik) + ".")
@@ -765,7 +765,7 @@ def halaman_dua():
     n_cat = int((status.loc[status["lolos"], "catatan"] != "").sum())
     if n_cat:
         with st.expander(f"{n_cat} baris punya catatan (tetap dihitung)", icon=":material/info:"):
-            ringkas = status.loc[status["lolos"], "catatan"].str.split("; ").explode()
+            ringkas = status.loc[status["lolos"], "catatan"].str.split(r"; (?=[A-Z])", regex=True).explode()
             ringkas = ringkas[ringkas != ""].map(ganti_nama).value_counts().rename_axis("Catatan").reset_index(name="Jumlah baris")
             st.dataframe(ringkas, hide_index=True, width="stretch")
     if not n_ok:
